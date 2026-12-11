@@ -169,6 +169,23 @@ done
                     self.assertIn(str(output / "stdout.log"), result.stderr)
                     self.assertIn(str(output / "stderr.log"), result.stderr)
 
+    @unittest.skipUnless(os.uname().sysname == "Darwin", "Requires clang and otool")
+    def test_release_verification_rejects_a_toolchain_runpath(self):
+        app = self.root / "Siniulator.app"
+        app.mkdir()
+        source = self.root / "main.c"
+        source.write_text("int main(void) { return 0; }")
+        bundled = ["/usr/lib/swift", "@executable_path/../Frameworks"]
+        toolchain = "/Applications/Xcode 26.app/usr/lib/swift-6.2/macosx"
+        for runpaths in [bundled, [*bundled, toolchain]]:
+            with self.subTest(runpaths=runpaths):
+                flags = [f"-Wl,-rpath,{runpath}" for runpath in runpaths]
+                subprocess.run(["clang", *flags, str(source), "-o", str(app / "main")], check=True)
+                # The unsigned app always fails later, at the signature check.
+                result = self.run_script("verify-release.sh", str(app))
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(f": {toolchain}\n" in result.stderr, toolchain in runpaths, result.stderr)
+
     @unittest.skipUnless(shutil.which("xmllint") and os.uname().sysname == "Darwin", "Requires macOS stat and xmllint")
     def test_appcast_rejects_invalid_feed_without_replacing_previous_output(self):
         archive = self.root / "Siniulator-0.1.0-2.dmg"

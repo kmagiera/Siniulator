@@ -14,7 +14,11 @@ verify_signature() {
 }
 
 verify_app() {
+    local runpaths
     [[ -d "$1" ]] || fail "App bundle was not found: $1"
+    runpaths="$(find "$1" -type f -exec otool -arch all -l {} + \
+        | sed -nE '/^ *path \/(usr\/lib|System)[\/ ]/d; s/^ *path (\/.*) \(offset [0-9]+\)$/\1/p')"
+    [[ -z "$runpaths" ]] || fail "Runpath outside the app and the system in $1: $runpaths"
     verify_signature "$1" --deep
     xcrun stapler validate "$1"
     spctl --assess --type execute --verbose=2 "$1"
