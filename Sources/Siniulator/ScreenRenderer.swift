@@ -103,7 +103,7 @@ final class MetalScreenEngine: Sendable {
         var output = image.transformed(by: transform).composited(over: background)
         if flipForAppKit { output = output.transformed(by: CGAffineTransform(translationX: 0, y: bounds.height).scaledBy(x: 1, y: -1)) }
         images.render(output, to: target, commandBuffer: command,
-            bounds: bounds, colorSpace: CGColorSpaceCreateDeviceRGB())
+            bounds: bounds, colorSpace: image.colorSpace ?? CGColorSpaceCreateDeviceRGB())
     }
 }
 
@@ -189,16 +189,19 @@ final class ScreenRenderer: @unchecked Sendable {
         let display = enabled ? display : nil, size = size
         pending = false; scheduled = false; inFlight += 1
         lock.unlock()
-        guard size.width > 1, size.height > 1, display != nil,
-              let drawable = layer.nextDrawable(), let surface = display?.surface as? IOSurface,
-              let command = commands.makeCommandBuffer() else { completed(); return }
-        // nextDrawable can wait for the compositor. Read the framebuffer and
-        // orientation afterwards, so that wait cannot age the queued image.
-        lock.lock(); let turns = turns; lock.unlock()
+        guard size.width > 1, size.height > 1, let surface = display?.surface as? IOSurface else { completed(); return }
         if cachedSurface !== surface {
             cachedSurface = surface
             cachedTexture = engine.texture(for: surface)
+            // iPhones tag their framebuffer Display P3, some iPads sRGB. A
+            // drawable keeps the colour space the layer had when acquired.
+            layer.colorspace = CIImage(ioSurface: surface).colorSpace
         }
+        guard let drawable = layer.nextDrawable(), let command = commands.makeCommandBuffer() else { completed(); return }
+        // nextDrawable can wait for the compositor, so read the orientation
+        // afterwards. The surface is read before it for its colour space; one
+        // replaced during the wait is drawn for a single frame.
+        lock.lock(); let turns = turns; lock.unlock()
         if let source = cachedTexture { engine.encode(source: source, target: drawable.texture, turns: turns, command: command, downscaler: downscaler) }
         else { engine.encodeReference(surface: surface, target: drawable.texture, turns: turns, command: command, flipForAppKit: true) }
         command.addCompletedHandler { [weak self, surface] _ in
