@@ -234,9 +234,9 @@ extension Diagnostics {
                     return duration
                 }
                 let normal = try await measure()
-                menu.performActionForItem(at: menu.index(of: item))
+                try shortcut("t", code: 17, flags: .command)
                 guard try input.slowAnimationsEnabled(), app.validateMenuItem(item), item.state == .on else {
-                    throw SimulatorError(message: "Slow Animations menu did not enable the guest setting.")
+                    throw SimulatorError(message: "Command-T did not enable the guest setting.")
                 }
                 let slow = try await measure()
                 menu.performActionForItem(at: menu.index(of: item))

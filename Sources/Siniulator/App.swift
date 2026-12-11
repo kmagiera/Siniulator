@@ -370,7 +370,7 @@ import Sparkle
         let features = submenu("Features")
         command(features, "Toggle Appearance", .appearance, "a", [.command, .shift])
         let debug = submenu("Debug")
-        command(debug, "Slow Animations", .slowAnimations)
+        command(debug, "Slow Animations", .slowAnimations, "t")
         let window = submenu("Window")
         add(window, "Minimize", #selector(NSWindow.performMiniaturize(_:)), "m")
         add(window, "Minimize All", #selector(NSApplication.miniaturizeAll(_:)))
@@ -395,7 +395,7 @@ import Sparkle
     @objc private func showHelp() {
         let alert = NSAlert()
         alert.messageText = "Siniulator controls"
-        alert.informativeText = "Click and drag: touch and swipe\nOption + drag: two fingers (pinch)\nTrackpad pinch: zoom\nScroll: swipe\nKeyboard: type into the active device\n⌘V: paste text into the device\n⇧⌘H: Home   ⌘L: Lock   ⌥⇧⌘H: Siri\n⌘← / ⌘→: Rotate   ⌃⌘Z: Shake\n⌘S: Save Screen   ⌥⌘S: Save Screen…\n⌘R: Record Screen; use File > Stop Recording or the toolbar to stop\n⌥⌘K: Send Keyboard Input to Device\nFile > Open Simulator: choose a device\n⌘4: Fit Screen   ⌃⌘F: Full Screen\nDebug > Slow Animations: slow down UIKit animations\n\nFull screen keeps Home, Screenshot and Rotate in the top header. Drop simulator .app bundles to install, or photos and videos to import. Closing a window shuts down its simulator by default; change this in Settings."
+        alert.informativeText = "Click and drag: touch and swipe\nOption + drag: two fingers (pinch)\nTrackpad pinch: zoom\nScroll: swipe\nKeyboard: type into the active device\n⌘V: paste text into the device\n⇧⌘H: Home   ⌘L: Lock   ⌥⇧⌘H: Siri\n⌘← / ⌘→: Rotate   ⌃⌘Z: Shake\n⌘S: Save Screen   ⌥⌘S: Save Screen…\n⌘R: Record Screen; use File > Stop Recording or the toolbar to stop\n⌥⌘K: Send Keyboard Input to Device\nFile > Open Simulator: choose a device\n⌘4: Fit Screen   ⌃⌘F: Full Screen\n⌘T: Slow Animations\n\nFull screen keeps Home, Screenshot and Rotate in the top header. Drop simulator .app bundles to install, or photos and videos to import. Closing a window shuts down its simulator by default; change this in Settings."
         alert.informativeText += "\n\n⌘1: Physical Size   ⌘2: Point Accurate   ⌘3: Pixel Accurate\nWindow > Show Device Bezels: toggle the device frame"
         alert.runModal()
     }
