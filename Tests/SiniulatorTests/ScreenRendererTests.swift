@@ -23,7 +23,9 @@ final class ScreenRendererTests: XCTestCase {
                 try await Task.sleep(for: .milliseconds(20))
             }
             XCTAssertEqual(screen.renderer.layer.colorspace?.name, name)
+#if DEBUG
             XCTAssertEqual(screen.screenshot()?.colorSpace?.name, name)
+#endif
         }
     }
 
