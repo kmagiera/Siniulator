@@ -825,7 +825,7 @@ enum DeviceCommand: Int {
         let logicalWidth = screen.displayQuarterTurns % 2 == 0 ? chrome.logicalScreenSize.width : chrome.logicalScreenSize.height
         let radius = chrome.cornerRadius * image.extent.width / logicalWidth
         return try await Task.detached(priority: .userInitiated) {
-            guard let frame = context.createCGImage(image, from: image.extent) else {
+            guard let frame = context.createCGImage(image, from: image.extent, format: .RGBA8, colorSpace: image.colorSpace) else {
                 throw SimulatorError(message: "Could not encode screenshot.")
             }
             return (frame, try ScreenshotImage.png(frame), radius)

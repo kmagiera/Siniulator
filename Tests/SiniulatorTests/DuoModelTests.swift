@@ -5,7 +5,7 @@ import SimulatorBridge
 import XCTest
 @testable import Siniulator
 
-private final class DisplayStub: SIDisplay {
+final class DisplayStub: SIDisplay {
     private let lock = NSLock()
     private var value: IOSurface?
     var framebuffer: IOSurface? {
@@ -13,6 +13,14 @@ private final class DisplayStub: SIDisplay {
         set { lock.withLock { value = newValue } }
     }
     override var surface: Any? { framebuffer }
+    static func surface(tagged name: CFString) throws -> IOSurface {
+        let surface = try XCTUnwrap(IOSurfaceCreate([
+            kIOSurfaceWidth: 64, kIOSurfaceHeight: 64, kIOSurfaceBytesPerElement: 4,
+            kIOSurfaceBytesPerRow: 256, kIOSurfacePixelFormat: UInt32(0x42475241)
+        ] as CFDictionary))
+        IOSurfaceSetValue(surface, kIOSurfaceColorSpace, try XCTUnwrap(CGColorSpace(name: name)?.copyPropertyList()))
+        return surface
+    }
 }
 
 final class DuoModelTests: XCTestCase {
@@ -297,6 +305,31 @@ final class DuoModelTests: XCTestCase {
         let engine = try MetalScreenEngine.shared.get()
         XCTAssertEqual(engine.texture(for: surface)?.pixelFormat, .bgra8Unorm)
         XCTAssertEqual(engine.texture(for: surface, sRGB: true)?.pixelFormat, .bgra8Unorm_srgb)
+    }
+
+    @MainActor func testColorSpaceFollowsThePanelInUse() throws {
+        let device = SimulatorDevice(udid: "duo-color-space", name: "iPhone Duo", state: "Booted",
+            isAvailable: true, deviceTypeIdentifier: "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo",
+            runtime: "com.apple.CoreSimulator.SimRuntime.iOS-27-1")
+        guard FileManager.default.fileExists(atPath: DuoModelView.assetURL.path),
+              !DeviceChrome.displayModes(for: device).isEmpty else {
+            throw XCTSkip("The iPhone Duo DeviceKit resources are not installed")
+        }
+        let cover = DeviceChrome.load(for: device, displayMode: .cover)
+        let inner = DeviceChrome.load(for: device, displayMode: .innerFullyOpen)
+        let screen = SimulatorScreenView(renderer: try ScreenRenderer())
+        let model = try XCTUnwrap(DuoModelView(screen: screen, chrome: inner))
+        let layer = try XCTUnwrap(model.layer as? CAMetalLayer)
+        let coverDisplay = DisplayStub(), innerDisplay = DisplayStub()
+        coverDisplay.framebuffer = try DisplayStub.surface(tagged: CGColorSpace.displayP3)
+        innerDisplay.framebuffer = try DisplayStub.surface(tagged: CGColorSpace.sRGB)
+
+        model.updateDisplay(innerDisplay, engine: screen.renderer.engine, chrome: inner)
+        model.updateDisplay(coverDisplay, engine: screen.renderer.engine, chrome: cover)
+        XCTAssertEqual(layer.colorspace?.name, CGColorSpace.sRGB)
+        model.requestPanel(cover: true, engine: screen.renderer.engine)
+        model.updateDisplay(coverDisplay, engine: screen.renderer.engine, chrome: cover)
+        XCTAssertEqual(layer.colorspace?.name, CGColorSpace.displayP3)
     }
 
     @MainActor func testDeviceKitPosesAreFramedWithoutClipping() throws {

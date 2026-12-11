@@ -190,7 +190,7 @@ final class DisplayFrameDelivery: @unchecked Sendable {
     var diagnosticContacts: [CGPoint] { [contact, secondContact].compactMap { $0 } }
     func screenshot() -> CGImage? {
         guard let image = currentImage() else { return nil }
-        return renderer.engine.images.createCGImage(image, from: image.extent)
+        return renderer.engine.images.createCGImage(image, from: image.extent, format: .RGBA8, colorSpace: image.colorSpace)
     }
 #endif
 

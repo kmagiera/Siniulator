@@ -12,6 +12,21 @@ final class ScreenRendererTests: XCTestCase {
         try assertRenderingMatchesSource(downscale: 3)
     }
 
+    @MainActor func testScreenAndScreenshotUseTheFramebufferColorSpace() async throws {
+        let screen = SimulatorScreenView(renderer: try ScreenRenderer())
+        screen.renderer.configure(size: CGSize(width: 64, height: 64), scale: 1, turns: 0)
+        for name in [CGColorSpace.displayP3, CGColorSpace.sRGB] {
+            let display = DisplayStub()
+            display.framebuffer = try DisplayStub.surface(tagged: name)
+            screen.display = display
+            for _ in 0..<100 where screen.renderer.layer.colorspace?.name != name {
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            XCTAssertEqual(screen.renderer.layer.colorspace?.name, name)
+            XCTAssertEqual(screen.screenshot()?.colorSpace?.name, name)
+        }
+    }
+
     private func assertRenderingMatchesSource(downscale: Int) throws {
         let engine = try MetalScreenEngine.shared.get()
         let queue = try XCTUnwrap(engine.device.makeCommandQueue())

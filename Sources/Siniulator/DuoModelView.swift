@@ -194,6 +194,11 @@ import SimulatorBridge
         }
         screenTextures[key] = ScreenTexture(surface: surface, texture: texture,
             nativeQuarterTurns: chrome.nativeQuarterTurns)
+        // The cover is tagged Display P3 and the inner panel sRGB, but the view
+        // has one colour space. Follow the panel in use, not a warmed-up one.
+        if target === (requestedPanel ?? activeScreen) {
+            (layer as? CAMetalLayer)?.colorspace = CIImage(ioSurface: surface).colorSpace
+        }
         let transform = Self.textureTransform(quarterTurns: chrome.nativeQuarterTurns)
         for material in target.geometry?.materials ?? [] {
             material.diffuse.contents = texture
