@@ -68,6 +68,14 @@ final class GeometryTests: XCTestCase {
         XCTAssertEqual(ScreenGeometry.displayQuarterTurns(orientation: 2, nativeRotation: 3), 1)
         XCTAssertEqual(ScreenGeometry.displayQuarterTurns(orientation: 3, nativeRotation: 3), 2)
     }
+    @MainActor func testIPadFramebufferIgnoresProfileNativeRotation() throws {
+        // This profile declares nativeRotation 270 for an upright framebuffer.
+        let device = SimulatorDevice(udid: "ipad-rotation-test", name: "iPad Pro 13-inch (M4)", state: "Booted",
+            isAvailable: true, deviceTypeIdentifier: nil)
+        let chrome = DeviceChrome.load(for: device)
+        try XCTSkipIf(chrome.pixelWidth != 2064, "The iPad Pro 13-inch (M4) device profile is unavailable.")
+        XCTAssertEqual(chrome.nativeQuarterTurns, 0)
+    }
     func testSystemGestureEdges() {
         XCTAssertEqual(ScreenGeometry.edge(CGPoint(x: 0.5, y: 0.99)), 3)
         XCTAssertEqual(ScreenGeometry.edge(CGPoint(x: 0.5, y: 0.01)), 1)

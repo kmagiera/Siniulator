@@ -225,7 +225,9 @@ struct ChromeGeometry {
         displayDPI = dpi.isFinite && dpi > 0 ? dpi : nil
         screenID = (display["screenID"] as? NSNumber)?.uint32Value ?? 0
         self.digitizerTarget = digitizerTarget
-        nativeQuarterTurns = ScreenGeometry.nativeQuarterTurns(
+        // Only foldable framebuffers need this turn. iPads can declare a
+        // nativeRotation too, but their framebuffer is already upright.
+        nativeQuarterTurns = displayMode == nil ? 0 : ScreenGeometry.nativeQuarterTurns(
             degrees: (display["nativeRotation"] as? NSNumber)?.intValue ?? 0)
         self.displayMode = displayMode
         let width = number(display, "width", isTablet ? 1668 : 1206)
