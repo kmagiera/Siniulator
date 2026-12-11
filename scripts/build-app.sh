@@ -36,6 +36,12 @@ fi
 rm -rf "$app_directory"
 mkdir -p "$app_directory/Contents/MacOS" "$app_directory/Contents/Resources" "$app_directory/Contents/Frameworks"
 cp "$binary_directory/Siniulator" "$app_directory/Contents/MacOS/Siniulator"
+# SwiftPM adds runpaths into this machine's toolchains, and XProtect refuses to open an app that has them.
+otool -arch all -l "$app_directory/Contents/MacOS/Siniulator" \
+    | sed -nE '/^ *path \/(usr\/lib|System)[\/ ]/d; s/^ *path (\/.*) \(offset [0-9]+\)$/\1/p' | sort -u \
+    | while IFS= read -r runpath; do
+        install_name_tool -delete_rpath "$runpath" "$app_directory/Contents/MacOS/Siniulator"
+    done
 cp Resources/Info.plist "$app_directory/Contents/Info.plist"
 # Compile the Icon Composer source, including an ICNS fallback for older macOS.
 xcrun actool Resources/Siniulator.icon \
