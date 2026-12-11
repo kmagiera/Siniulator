@@ -198,8 +198,9 @@ final class ScreenRenderer: @unchecked Sendable {
             layer.colorspace = CIImage(ioSurface: surface).colorSpace
         }
         guard let drawable = layer.nextDrawable(), let command = commands.makeCommandBuffer() else { completed(); return }
-        // nextDrawable can wait for the compositor. Read the framebuffer and
-        // orientation afterwards, so that wait cannot age the queued image.
+        // nextDrawable can wait for the compositor, so read the orientation
+        // afterwards. The surface is read before it for its colour space; one
+        // replaced during the wait is drawn for a single frame.
         lock.lock(); let turns = turns; lock.unlock()
         if let source = cachedTexture { engine.encode(source: source, target: drawable.texture, turns: turns, command: command, downscaler: downscaler) }
         else { engine.encodeReference(surface: surface, target: drawable.texture, turns: turns, command: command, flipForAppKit: true) }
